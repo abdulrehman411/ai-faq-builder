@@ -18,8 +18,7 @@ class Settings(BaseSettings):
     
     # Google Gemini Configuration
     google_api_key: str = Field(
-        default="AIzaSyBp7KPk6AfM6puYgtabJ4tiAahG-frGvZY",
-        description="Google API key for Gemini"
+        description="Google API key for Gemini (required)"
     )
     gemini_model: str = Field(default="gemini-1.5-flash", description="Gemini model for chat (gemini-1.5-flash or gemini-1.5-pro)")
     gemini_embedding_model: str = Field(
@@ -73,11 +72,11 @@ class Settings(BaseSettings):
     @field_validator("google_api_key")
     @classmethod
     def validate_api_key(cls, v: str) -> str:
-        """Validate API key format."""
-        if not v or v == "your_google_api_key_here":
-            # Allow placeholder during import, will fail when actually used
-            return "your_google_api_key_here"
-        # Google API keys don't have a specific prefix, so we just check it's not empty
+        """Validate API key is provided and not empty."""
+        if not v or v.strip() == "":
+            raise ValueError("GOOGLE_API_KEY is required. Please set it in your .env file.")
+        if v == "your_google_api_key_here":
+            raise ValueError("GOOGLE_API_KEY is not configured. Please set a valid key in your .env file.")
         if len(v) < 10:
             raise ValueError("GOOGLE_API_KEY appears to be invalid (too short)")
         return v
