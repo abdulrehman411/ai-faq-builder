@@ -134,16 +134,32 @@ curl http://localhost:8000/health
 
 ## Configuration
 
-Key environment variables (see `.env.example`):
+### Environment Variables
 
-- `GOOGLE_API_KEY`: Your Google API key for Gemini (required)
+All sensitive configuration must be provided via environment variables in a `.env` file. See `.env.example` for the template.
+
+**Required Variables:**
+- `GOOGLE_API_KEY`: Your Google API key for Gemini (required - get from [Google AI Studio](https://ai.google.dev/))
+
+**Optional Variables (with defaults):**
 - `GEMINI_MODEL`: Model for chat (default: `gemini-1.5-flash`, options: `gemini-1.5-flash` or `gemini-1.5-pro`)
 - `GEMINI_EMBEDDING_MODEL`: Embedding model (default: `models/embedding-001`)
-- `MAX_PAGES`: Maximum pages to crawl (default: 5)
-- `MAX_FAQS`: Maximum FAQs to generate (default: 20)
-- `CHUNK_SIZE`: Text chunk size (default: 1000)
-- `CHUNK_OVERLAP`: Chunk overlap (default: 200)
-- `CACHE_ENABLED`: Enable caching (default: true)
+- `GEMINI_TEMPERATURE`: Temperature for chat responses (default: `0.2`, range: 0.0-2.0)
+- `GEMINI_MAX_TOKENS`: Maximum tokens in response (default: `2000`, range: 1-8192)
+- `MAX_PAGES`: Maximum pages to crawl (default: `5`, range: 1-10)
+- `MAX_FAQS`: Maximum FAQs to generate (default: `20`, range: 5-50)
+- `CHUNK_SIZE`: Text chunk size (default: `1000`, range: 200-2000)
+- `CHUNK_OVERLAP`: Chunk overlap (default: `200`, range: 0-500)
+- `RETRIEVAL_K`: Number of documents to retrieve (default: `4`, range: 1-10)
+- `CACHE_ENABLED`: Enable caching (default: `true`)
+- `LOG_LEVEL`: Logging level (default: `INFO`, options: DEBUG, INFO, WARNING, ERROR, CRITICAL)
+
+### Security Notes
+
+- ⚠️ **Never commit `.env` files to git** - they are in `.gitignore` by default
+- API keys are loaded from environment variables, not hardcoded
+- Configuration is validated at startup - missing required keys will fail immediately with clear error messages
+- Use `.env.example` as a template for setting up your environment
 
 ## Deployment
 
@@ -243,14 +259,29 @@ pytest tests/
 
 ### API Key Issues
 
-- Ensure `GOOGLE_API_KEY` is set in `.env`
-- Get your API key from [Google AI Studio](https://ai.google.dev/)
-- Check that the API key is valid and has proper permissions
+**Setup Required:**
+1. Go to [Google AI Studio](https://ai.google.dev/)
+2. Sign in with your Google account
+3. Click "Create API key"
+4. Copy your API key
+5. Create a `.env` file in the project root:
+   ```bash
+   cp .env.example .env
+   ```
+6. Add your key to `.env`:
+   ```
+   GOOGLE_API_KEY=your_actual_api_key_here
+   ```
+
+**Common Issues:**
+- ❌ "GOOGLE_API_KEY is required" - Key not set in `.env`
+- ❌ "GOOGLE_API_KEY appears to be invalid" - Key too short or malformed
+- ✅ Never commit `.env` files - they are automatically ignored by git
 
 ### Quota Errors
 
 If you see "429 Quota Exceeded" errors:
-- Free tier has very limited quota
+- Free tier has very limited quota (15 requests per minute)
 - Wait for daily quota reset
 - Upgrade to paid Google Cloud plan
 - See `QUOTA_ERROR_GUIDE.md` for detailed solutions
@@ -259,6 +290,7 @@ If you see "429 Quota Exceeded" errors:
 
 - Clear `chroma_db/` directory if corrupted
 - Check disk space
+- Ensure write permissions in the project directory
 
 ### Frontend-Backend Connection
 
@@ -268,13 +300,14 @@ If you see "429 Quota Exceeded" errors:
 
 ### Memory Issues
 
-- Reduce `MAX_PAGES` and `MAX_FAQS`
+- Reduce `MAX_PAGES` and `MAX_FAQS` in `.env`
 - Process files individually
+- Monitor available RAM
 
 ### Slow Performance
 
-- Enable caching (`CACHE_ENABLED=true`)
-- Use smaller chunk sizes
+- Enable caching (`CACHE_ENABLED=true` in `.env`)
+- Use smaller chunk sizes (`CHUNK_SIZE`)
 - Reduce `MAX_FAQS`
 - Embeddings are cached to reduce API calls
 
