@@ -118,10 +118,29 @@ async def build_faq(request: BuildRequest):
         raise
     except Exception as e:
         logger.error(f"Error building FAQ: {e}", exc_info=True)
+        
+        # Provide user-friendly error messages for common issues
+        error_message = str(e)
+        if "quota" in error_message.lower() or "429" in error_message:
+            error_message = (
+                "Google Gemini API quota exceeded. "
+                "The free tier has very limited quota. "
+                "Options:\n"
+                "1. Wait for quota to reset (usually daily)\n"
+                "2. Upgrade to a paid Google Cloud plan\n"
+                "3. Use a different API key with available quota\n"
+                "See: https://ai.google.dev/gemini-api/docs/rate-limits"
+            )
+        elif "api key" in error_message.lower() or "authentication" in error_message.lower():
+            error_message = (
+                "Google API authentication failed. "
+                "Please check your GOOGLE_API_KEY in .env file."
+            )
+        
         return BuildResponse(
             success=False,
             package=None,
-            error=str(e)
+            error=error_message
         )
 
 
@@ -176,7 +195,23 @@ async def build_faq_upload(
     
     except Exception as e:
         logger.error(f"Error in upload endpoint: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        
+        # Provide user-friendly error messages
+        error_message = str(e)
+        if "quota" in error_message.lower() or "429" in error_message:
+            error_message = (
+                "Google Gemini API quota exceeded. "
+                "The free tier has very limited quota. "
+                "Please wait for quota reset or upgrade to a paid plan. "
+                "See: https://ai.google.dev/gemini-api/docs/rate-limits"
+            )
+        elif "api key" in error_message.lower() or "authentication" in error_message.lower():
+            error_message = (
+                "Google API authentication failed. "
+                "Please check your GOOGLE_API_KEY in .env file."
+            )
+        
+        raise HTTPException(status_code=500, detail=error_message)
 
 
 @app.post("/download/{file_type}")

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>AI FAQ Builder</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#4A90E2",
+                        "secondary": "#50E3C2",
+                        "background-light": "#F4F7F9",
+                        "background-dark": "#101922",
+                        "text-light": "#333333",
+                        "text-dark": "#F4F7F9",
+                        "border-light": "#e2e8f0",
+                        "border-dark": "#334155",
+                        "surface-light": "#ffffff",
+                        "surface-dark": "#1e293b",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings:
+            'FILL' 0,
+            'wght' 400,
+            'GRAD' 0,
+            'opsz' 24
+        }
+        /* Custom slider styling */
+        .custom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #F4F7F9;
+            border: 1px solid #e2e8f0;
+            border-radius: 9999px;
+            outline: none;
+            position: relative;
+        }
+        .custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #4A90E2;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            z-index: 2;
+        }
+        .custom-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #4A90E2;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            z-index: 2;
+        }
+        /* File input styling */
+        input[type="file"] {
+            padding: 15px;
+        }
+        input[type="file"]::file-selector-button {
+            display: none;
+        }
+    </style>
+    <script src="config.js"></script>
+</head>
+<body class="font-display bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark">
+    <div class="relative flex min-h-screen w-full flex-col group/design-root">
+        <!-- TopNavBar -->
+        <header class="sticky top-0 z-10 w-full bg-surface-light/80 dark:bg-surface-dark/80 backdrop-blur-sm border-b border-border-light dark:border-border-dark">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex h-16 items-center justify-center">
+                    <div class="flex items-center gap-4">
+                        <span class="material-symbols-outlined text-primary text-3xl">quiz</span>
+                        <h2 class="text-lg font-bold tracking-[-0.015em] text-text-light dark:text-text-dark">FAQ Builder</h2>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+            <div class="mx-auto max-w-3xl flex flex-col gap-10">
+                <!-- PageHeading -->
+                <div class="flex flex-col gap-3 text-center">
+                    <h1 class="text-4xl md:text-5xl font-black tracking-[-0.033em]">Create Your FAQ in Seconds</h1>
+                    <p class="text-base md:text-lg text-gray-500 dark:text-gray-400">Enter a website URL or upload documents to automatically generate a list of frequently asked questions.</p>
+                </div>
+
+                <!-- Input Section -->
+                <div class="bg-surface-light dark:bg-surface-dark rounded-xl shadow-sm border border-border-light dark:border-border-dark p-6 md:p-8">
+                    <!-- Tabs -->
+                    <div>
+                        <div class="flex border-b border-border-light dark:border-border-dark gap-8">
+                            <button id="tab-url" class="tab-button flex flex-col items-center justify-center border-b-[3px] border-b-primary pb-[13px] pt-2">
+                                <p class="text-primary text-sm font-bold leading-normal tracking-[0.015em]">From URL</p>
+                            </button>
+                            <button id="tab-upload" class="tab-button flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-gray-500 dark:text-gray-400 pb-[13px] pt-2 hover:text-primary dark:hover:text-primary">
+                                <p class="text-sm font-bold leading-normal tracking-[0.015em]">Upload Documents</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TextField -->
+                    <div id="url-input-section" class="py-6">
+                        <label class="flex flex-col w-full">
+                            <p class="text-base font-medium pb-2">Website URL</p>
+                            <input id="url-input" class="form-input flex w-full resize-none overflow-hidden rounded-lg text-text-light dark:text-text-dark focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark h-14 placeholder:text-gray-500 dark:placeholder:text-gray-400 p-[15px] text-base font-normal leading-normal" placeholder="Enter a website URL to scan for content" value=""/>
+                        </label>
+                    </div>
+
+                    <!-- File Upload Section -->
+                    <div id="upload-input-section" class="py-6 hidden">
+                        <label class="flex flex-col w-full">
+                            <p class="text-base font-medium pb-2">Upload Documents</p>
+                            <input type="file" id="file-input" multiple accept=".pdf,.md,.markdown,.html,.htm" class="form-input flex w-full resize-none overflow-hidden rounded-lg text-text-light dark:text-text-dark focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark h-14 placeholder:text-gray-500 dark:placeholder:text-gray-400 p-[15px] text-base font-normal leading-normal"/>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Upload PDF, Markdown, or HTML files (max 5 files)</p>
+                            <div id="file-list" class="mt-2 flex flex-col gap-2"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Customization Section -->
+                <div class="bg-surface-light dark:bg-surface-dark rounded-xl shadow-sm border border-border-light dark:border-border-dark p-6 md:p-8 flex flex-col gap-6">
+                    <h3 class="text-lg font-bold">Customize Generation</h3>
+                    
+                    <!-- Slider -->
+                    <div class="flex w-full flex-col items-start justify-between gap-3">
+                        <div class="flex w-full items-center justify-between">
+                            <p class="text-base font-medium">Number of Questions</p>
+                            <p id="question-count" class="text-sm font-medium">15</p>
+                        </div>
+                        <div class="flex h-4 w-full items-center gap-4">
+                            <div class="flex h-1.5 flex-1 rounded-full bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark relative">
+                                <div id="slider-progress" class="h-full rounded-full bg-primary" style="width: 33%"></div>
+                                <input type="range" id="question-slider" min="5" max="50" value="15" class="custom-slider absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dropdown -->
+                    <div class="flex flex-col gap-2">
+                        <label class="text-base font-medium" for="answer-style">Answer Style</label>
+                        <select id="answer-style" class="form-select flex w-full rounded-lg text-text-light dark:text-text-dark focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark h-14 placeholder:text-gray-500 dark:placeholder:text-gray-400 p-[15px] text-base font-normal leading-normal">
+                            <option value="concise">Concise</option>
+                            <option value="technical">Detailed</option>
+                            <option value="friendly" selected>Professional</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <button id="generate-btn" class="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl h-14 px-6 bg-primary text-white text-lg font-bold hover:opacity-90 transition-opacity gap-2">
+                    <span class="material-symbols-outlined">auto_awesome</span>
+                    <span class="truncate">Generate FAQs</span>
+                </button>
+
+                <!-- Progress Bar -->
+                <div id="progress-section" class="flex flex-col gap-3 hidden">
+                    <div class="flex justify-between items-center">
+                        <p class="text-sm font-medium text-gray-600 dark:text-gray-300">Generating answers...</p>
+                        <p id="progress-percent" class="text-sm font-bold text-secondary">0%</p>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                        <div id="progress-bar" class="bg-secondary h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Results & Preview Section -->
+                <div id="results-section" class="flex flex-col gap-4 hidden">
+                    <h2 class="text-2xl font-bold">Generated FAQs</h2>
+                    <div id="faq-list" class="flex flex-col gap-3">
+                        <!-- FAQs will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Export & Deploy Section -->
+                <div id="export-section" class="bg-surface-light dark:bg-surface-dark rounded-xl shadow-sm border border-border-light dark:border-border-dark p-6 md:p-8 hidden">
+                    <h3 class="text-lg font-bold mb-4">Ready to Use?</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="flex flex-col gap-3">
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Download your FAQs in your preferred format.</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button id="export-csv" class="flex min-w-[80px] cursor-pointer items-center justify-center gap-2 rounded-lg h-10 px-4 bg-background-light dark:bg-surface-dark border border-border-light dark:border-border-dark text-sm font-bold hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                                    <span class="material-symbols-outlined text-base">description</span>
+                                    <span>CSV</span>
+                                </button>
+                                <button id="export-json" class="flex min-w-[80px] cursor-pointer items-center justify-center gap-2 rounded-lg h-10 px-4 bg-background-light dark:bg-surface-dark border border-border-light dark:border-border-dark text-sm font-bold hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                                    <span class="material-symbols-outlined text-base">data_object</span>
+                                    <span>JSON</span>
+                                </button>
+                                <button id="export-pdf" class="flex min-w-[80px] cursor-pointer items-center justify-center gap-2 rounded-lg h-10 px-4 bg-background-light dark:bg-surface-dark border border-border-light dark:border-border-dark text-sm font-bold hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                                    <span class="material-symbols-outlined text-base">picture_as_pdf</span>
+                                    <span>PDF</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-3">
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Add them to your site with one click.</p>
+                            <button id="deploy-btn" class="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-secondary text-text-light text-sm font-bold hover:opacity-90 transition-opacity gap-2">
+                                <span class="material-symbols-outlined text-base">rocket_launch</span>
+                                <span class="truncate">Deploy to my website</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="w-full border-t border-border-light dark:border-border-dark mt-16">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                <div class="flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+                    <p>© 2024 FAQ Builder. All rights reserved.</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Error Modal -->
+    <div id="error-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-bold mb-4">Error</h3>
+            <p id="error-message" class="text-gray-600 dark:text-gray-300 mb-4"></p>
+            <button id="error-close" class="w-full bg-primary text-white rounded-lg py-2 hover:opacity-90">Close</button>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

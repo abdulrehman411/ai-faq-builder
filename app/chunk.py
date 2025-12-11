@@ -3,7 +3,11 @@
 import logging
 import re
 from typing import List
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+try:
+    from langchain.text_splitter import RecursiveCharacterTextSplitter
+except ImportError:
+    # Fallback for newer LangChain versions
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from app.schemas import ChunkMeta
 from app.config import get_settings

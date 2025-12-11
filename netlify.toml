@@ -1,0 +1,12 @@
+[build]
+  publish = "frontend"
+  command = "cd frontend && node build.js"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[build.environment]
+  API_URL = "http://localhost:8000"
+

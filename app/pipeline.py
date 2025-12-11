@@ -9,7 +9,7 @@ from datetime import datetime
 import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.metrics.pairwise import cosine_similarity
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 from app.schemas import (
     IngestSpec, ChunkMeta, QuestionCandidate, FAQItem, FAQPackage, Style
@@ -20,7 +20,7 @@ from app.prompts import (
     QUESTION_GENERATION_FEW_SHOT, ANSWER_GENERATION_WITH_STYLE,
     QUALITY_VALIDATION_PROMPT, QUESTION_TYPE_CLASSIFICATION
 )
-from app.utils import openai_rate_limiter, truncate_text
+from app.utils import api_rate_limiter, truncate_text
 from app.cache import response_cache
 
 logger = logging.getLogger(__name__)
@@ -32,11 +32,11 @@ class FAQPipeline:
     
     def __init__(self):
         """Initialize pipeline."""
-        self.llm = ChatOpenAI(
-            model=settings.openai_model,
-            temperature=settings.openai_temperature,
-            max_tokens=settings.openai_max_tokens,
-            openai_api_key=settings.openai_api_key
+        self.llm = ChatGoogleGenerativeAI(
+            model=settings.gemini_model,
+            temperature=settings.gemini_temperature,
+            max_output_tokens=settings.gemini_max_tokens,
+            google_api_key=settings.google_api_key
         )
         self.vector_store = get_vector_store()
     
@@ -104,20 +104,37 @@ class FAQPipeline:
     ) -> List[QuestionCandidate]:
         """Generate questions for a specific content block."""
         try:
-            await openai_rate_limiter.acquire()
+            await api_rate_limiter.acquire()
             
             prompt = QUESTION_GENERATION_FEW_SHOT.format(content=content)
             
             # Check cache
-            cached = response_cache.get(prompt, settings.openai_model)
+            cached = response_cache.get(prompt, settings.gemini_model)
             if cached:
                 response_text = cached
             else:
-                response = await asyncio.to_thread(
-                    self.llm.invoke, prompt
-                )
-                response_text = response.content
-                response_cache.set(prompt, response_text, settings.openai_model)
+                try:
+                    response = await asyncio.to_thread(
+                        self.llm.invoke, prompt
+                    )
+                    response_text = response.content
+                    response_cache.set(prompt, response_text, settings.gemini_model)
+                except Exception as e:
+                    # Handle Google API specific errors
+                    error_str = str(e).lower()
+                    if "quota" in error_str or "rate limit" in error_str:
+                        logger.error(f"Google API rate limit/quota exceeded: {e}")
+                        raise
+                    elif "invalid" in error_str or "authentication" in error_str:
+                        logger.error(f"Google API authentication error: {e}")
+                        raise
+                    elif "safety" in error_str or "blocked" in error_str:
+                        logger.warning(f"Content blocked by safety filters: {e}")
+                        # Return empty list instead of failing
+                        return []
+                    else:
+                        logger.error(f"Google API error: {e}")
+                        raise
             
             # Parse JSON array
             questions = self._parse_question_json(response_text)
@@ -172,7 +189,7 @@ class FAQPipeline:
         """Classify question type."""
         try:
             prompt = QUESTION_TYPE_CLASSIFICATION.format(question=question)
-            await openai_rate_limiter.acquire()
+            await api_rate_limiter.acquire()
             
             response = await asyncio.to_thread(self.llm.invoke, prompt)
             q_type = response.content.strip().lower()
@@ -191,15 +208,10 @@ class FAQPipeline:
         """Score candidate questions for quality."""
         scored = []
         
-        # Get embeddings for all questions
+        # Get embeddings for all questions using batch processing (optimized)
         question_texts = [c.text for c in candidates]
-        embeddings = []
-        
-        for text in question_texts:
-            emb = self.vector_store.get_embedding(text)
-            embeddings.append(emb)
-        
-        embeddings = np.array(embeddings)
+        embeddings_list = await self.vector_store.get_embeddings_batch_async(question_texts)
+        embeddings = np.array(embeddings_list)
         
         # Score each candidate
         for i, candidate in enumerate(candidates):
@@ -258,22 +270,19 @@ class FAQPipeline:
         """
         if not settings.enable_clustering or len(candidates) <= max_faqs:
             # Simple deduplication
-            return self._deduplicate_questions(candidates, max_faqs)
+            return await self._deduplicate_questions(candidates, max_faqs)
         
         logger.info(f"Clustering {len(candidates)} candidates into {max_faqs} FAQs")
         
-        # Get embeddings
-        embeddings = []
-        for candidate in candidates:
-            emb = self.vector_store.get_embedding(candidate.text)
-            embeddings.append(emb)
-        
-        embeddings = np.array(embeddings)
+        # Get embeddings using batch processing (optimized)
+        candidate_texts = [c.text for c in candidates]
+        embeddings_list = await self.vector_store.get_embeddings_batch_async(candidate_texts)
+        embeddings = np.array(embeddings_list)
         
         # Determine optimal k
         k = min(max_faqs, len(candidates) // 2, len(candidates))
         if k < 2:
-            return self._deduplicate_questions(candidates, max_faqs)
+            return await self._deduplicate_questions(candidates, max_faqs)
         
         # KMeans clustering
         kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
@@ -295,12 +304,12 @@ class FAQPipeline:
             selected.append(candidates[medoid_idx])
         
         # Final deduplication
-        final = self._deduplicate_questions(selected, max_faqs)
+        final = await self._deduplicate_questions(selected, max_faqs)
         
         logger.info(f"Selected {len(final)} questions after clustering")
         return final
     
-    def _deduplicate_questions(
+    async def _deduplicate_questions(
         self,
         candidates: List[QuestionCandidate],
         max_faqs: int
@@ -309,13 +318,10 @@ class FAQPipeline:
         if len(candidates) <= max_faqs:
             return candidates
         
-        # Get embeddings
-        embeddings = []
-        for candidate in candidates:
-            emb = self.vector_store.get_embedding(candidate.text)
-            embeddings.append(emb)
-        
-        embeddings = np.array(embeddings)
+        # Get embeddings using batch processing (optimized)
+        candidate_texts = [c.text for c in candidates]
+        embeddings_list = await self.vector_store.get_embeddings_batch_async(candidate_texts)
+        embeddings = np.array(embeddings_list)
         
         # Remove duplicates
         selected: List[QuestionCandidate] = []
@@ -411,7 +417,7 @@ class FAQPipeline:
             context = "\n\n".join(context_parts)
             
             # Generate answer
-            await openai_rate_limiter.acquire()
+            await api_rate_limiter.acquire()
             
             prompt = ANSWER_GENERATION_WITH_STYLE.format(
                 question=question.text,
@@ -420,13 +426,29 @@ class FAQPipeline:
             )
             
             # Check cache
-            cached = response_cache.get(prompt, settings.openai_model)
+            cached = response_cache.get(prompt, settings.gemini_model)
             if cached:
                 answer = cached
             else:
-                response = await asyncio.to_thread(self.llm.invoke, prompt)
-                answer = response.content
-                response_cache.set(prompt, answer, settings.openai_model)
+                try:
+                    response = await asyncio.to_thread(self.llm.invoke, prompt)
+                    answer = response.content
+                    response_cache.set(prompt, answer, settings.gemini_model)
+                except Exception as e:
+                    # Handle Google API specific errors
+                    error_str = str(e).lower()
+                    if "quota" in error_str or "rate limit" in error_str:
+                        logger.error(f"Google API rate limit/quota exceeded: {e}")
+                        raise
+                    elif "invalid" in error_str or "authentication" in error_str:
+                        logger.error(f"Google API authentication error: {e}")
+                        raise
+                    elif "safety" in error_str or "blocked" in error_str:
+                        logger.warning(f"Content blocked by safety filters: {e}")
+                        answer = "I cannot generate an answer due to content safety restrictions."
+                    else:
+                        logger.error(f"Google API error: {e}")
+                        raise
             
             # Extract citations from answer
             citation_markers = re.findall(r'\[(\d+)\]', answer)

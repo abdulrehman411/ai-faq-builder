@@ -114,27 +114,27 @@ class RateLimiter:
             self.requests.append(time.time())
 
 
-# Global rate limiter for OpenAI API (lazy initialization)
-_openai_rate_limiter = None
+# Global rate limiter for API calls (lazy initialization)
+_api_rate_limiter = None
 
-def get_openai_rate_limiter():
-    """Get or create OpenAI rate limiter."""
-    global _openai_rate_limiter
-    if _openai_rate_limiter is None:
+def get_api_rate_limiter():
+    """Get or create API rate limiter."""
+    global _api_rate_limiter
+    if _api_rate_limiter is None:
         s = get_settings_lazy()
-        _openai_rate_limiter = RateLimiter(
+        _api_rate_limiter = RateLimiter(
             max_requests=s.rate_limit_requests,
             window_seconds=s.rate_limit_window
         )
-    return _openai_rate_limiter
+    return _api_rate_limiter
 
 # Create a class that acts like RateLimiter but lazy-loads
 class LazyRateLimiter:
     """Lazy-loading wrapper for rate limiter."""
     def acquire(self):
-        return get_openai_rate_limiter().acquire()
+        return get_api_rate_limiter().acquire()
 
-openai_rate_limiter = LazyRateLimiter()
+api_rate_limiter = LazyRateLimiter()
 
 
 def validate_url(url: str) -> bool:

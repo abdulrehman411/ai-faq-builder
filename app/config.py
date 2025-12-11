@@ -16,18 +16,18 @@ class Settings(BaseSettings):
         extra="ignore"
     )
     
-    # OpenAI Configuration
-    openai_api_key: str = Field(
-        default="your_openai_api_key_here",
-        description="OpenAI API key"
+    # Google Gemini Configuration
+    google_api_key: str = Field(
+        default="AIzaSyBp7KPk6AfM6puYgtabJ4tiAahG-frGvZY",
+        description="Google API key for Gemini"
     )
-    openai_model: str = Field(default="gpt-4o-mini", description="OpenAI model for chat")
-    openai_embedding_model: str = Field(
-        default="text-embedding-3-small",
-        description="OpenAI embedding model"
+    gemini_model: str = Field(default="gemini-1.5-flash", description="Gemini model for chat (gemini-1.5-flash or gemini-1.5-pro)")
+    gemini_embedding_model: str = Field(
+        default="models/embedding-001",
+        description="Google embedding model (e.g., models/embedding-001)"
     )
-    openai_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
-    openai_max_tokens: int = Field(default=2000, ge=1, le=4000)
+    gemini_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
+    gemini_max_tokens: int = Field(default=2000, ge=1, le=8192)
     
     # Application Configuration
     max_pages: int = Field(default=5, ge=1, le=10)
@@ -45,9 +45,11 @@ class Settings(BaseSettings):
     cache_dir: str = Field(default="./cache")
     embedding_cache_ttl: int = Field(default=86400, ge=0)  # 24 hours
     
-    # Rate Limiting
-    rate_limit_requests: int = Field(default=60, ge=1)
-    rate_limit_window: int = Field(default=60, ge=1)  # seconds
+    # Rate Limiting (optimized for Google Gemini API)
+    # Google Gemini free tier: 15 RPM, paid: 60 RPM
+    # Adjust based on your API tier
+    rate_limit_requests: int = Field(default=15, ge=1, description="Requests per window (15 for free tier, 60 for paid)")
+    rate_limit_window: int = Field(default=60, ge=1, description="Rate limit window in seconds")
     
     # Server Configuration
     port: int = Field(default=8000, ge=1, le=65535)
@@ -68,15 +70,16 @@ class Settings(BaseSettings):
             raise ValueError(f"log_level must be one of {valid_levels}")
         return v.upper()
     
-    @field_validator("openai_api_key")
+    @field_validator("google_api_key")
     @classmethod
     def validate_api_key(cls, v: str) -> str:
         """Validate API key format."""
-        if not v or v == "your_openai_api_key_here":
+        if not v or v == "your_google_api_key_here":
             # Allow placeholder during import, will fail when actually used
-            return "your_openai_api_key_here"
-        if not v.startswith("sk-"):
-            raise ValueError("OPENAI_API_KEY must start with 'sk-'")
+            return "your_google_api_key_here"
+        # Google API keys don't have a specific prefix, so we just check it's not empty
+        if len(v) < 10:
+            raise ValueError("GOOGLE_API_KEY appears to be invalid (too short)")
         return v
 
 
